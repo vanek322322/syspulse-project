@@ -35,7 +35,7 @@ jobs:
         id: pack
         run: |
           PKG=syspulse
-          VER=$(grep -oP 'const Version = "\K[0-9.]+' main.go)
+          VER=$(awk -F'"' '/const Version/ {print $2}' main.go)
           echo "Building package ${PKG} version ${VER}"
           echo "pkg_ver=${VER}" >> $GITHUB_OUTPUT
 
