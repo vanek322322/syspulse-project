@@ -92,14 +92,17 @@ jobs:
             # 1. Создаем директорию для ключей
             mkdir -p /etc/apt/keyrings
 
-            # 2. Сохраняем публичный ключ из секрета GitHub в файл
-            echo "${{ secrets.APT_GPG_PUBLIC_KEY }}" > /etc/apt/keyrings/syspulse.asc
+            # 2. Сохраняем текстовый ключ во временный файл
+            echo "${{ secrets.APT_GPG_PUBLIC_KEY }}" > /tmp/syspulse.asc
 
-            # 3. Добавляем репозиторий с проверкой подписи (signed-by)
-            echo "deb [signed-by=/etc/apt/keyrings/syspulse.asc] http://${{ secrets.NEXUS_HOST }}:8081/repository/syspulse/ ${{ env.APT_DIST }} ${{ env.APT_COMPONENT }}" \
+            # 3. Конвертируем в бинарный формат (dearmor) и сохраняем в keyrings
+            gpg --dearmor -o /etc/apt/keyrings/syspulse.gpg < /tmp/syspulse.asc
+
+            # 4. Добавляем репозиторий с проверкой подписи (указываем файл .gpg)
+            echo "deb [signed-by=/etc/apt/keyrings/syspulse.gpg] http://${{ secrets.NEXUS_HOST }}:8081/repository/syspulse/ ${{ env.APT_DIST }} ${{ env.APT_COMPONENT }}" \
               > /etc/apt/sources.list.d/syspulse.list
 
-            # 4. Обновляем индексы и устанавливаем пакет
+            # 5. Обновляем индексы и устанавливаем пакет
             apt-get update
             apt-get install -y syspulse
 
