@@ -82,16 +82,24 @@ jobs:
       - name: Verify install via apt in Ubuntu container
         run: |
           set -euo pipefail
-          echo "✨ Installing syspulse from Nexus inside a clean ubuntu:22.04 (amd64)..."
+          echo "✨ Installing syspulse from Nexus inside a clean ubuntu:22.04..."
 
           docker run --rm --platform linux/amd64 ubuntu:22.04 bash -c '
             set -euo pipefail
             apt-get update -y
-            apt-get install -y --no-install-recommends ca-certificates curl
+            apt-get install -y --no-install-recommends ca-certificates curl gnupg
 
-            echo "deb [trusted=yes] http://${{ secrets.NEXUS_HOST }}:8081/repository/syspulse/ ${{ env.APT_DIST }} ${{ env.APT_COMPONENT }}" \
+            # 1. Создаем директорию для ключей
+            mkdir -p /etc/apt/keyrings
+
+            # 2. Сохраняем публичный ключ из секрета GitHub в файл
+            echo "${{ secrets.APT_GPG_PUBLIC_KEY }}" > /etc/apt/keyrings/syspulse.asc
+
+            # 3. Добавляем репозиторий с проверкой подписи (signed-by)
+            echo "deb [signed-by=/etc/apt/keyrings/syspulse.asc] http://${{ secrets.NEXUS_HOST }}:8081/repository/syspulse/ ${{ env.APT_DIST }} ${{ env.APT_COMPONENT }}" \
               > /etc/apt/sources.list.d/syspulse.list
 
+            # 4. Обновляем индексы и устанавливаем пакет
             apt-get update
             apt-get install -y syspulse
 
@@ -101,7 +109,7 @@ jobs:
             syspulse --version
             syspulse
           '
-          echo "✓ Verification passed."
+          echo "✓ Verification passed with GPG signature check."
 
       # — 5. Артефакты —
       - name: Save .deb as artifact
