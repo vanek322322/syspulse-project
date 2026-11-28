@@ -89,20 +89,17 @@ jobs:
             apt-get update -y
             apt-get install -y --no-install-recommends ca-certificates curl gnupg
 
-            # 1. Создаем директорию для ключей
             mkdir -p /etc/apt/keyrings
 
-            # 2. Сохраняем текстовый ключ во временный файл
-            echo "${{ secrets.APT_GPG_PUBLIC_KEY }}" > /tmp/syspulse.asc
+            # Декодируем Base64-строку обратно в текстовый ключ
+            echo "${{ secrets.APT_GPG_PUBLIC_KEY }}" | base64 -d > /tmp/syspulse.asc
 
-            # 3. Конвертируем в бинарный формат (dearmor) и сохраняем в keyrings
+            # Конвертируем в бинарный формат для apt
             gpg --dearmor -o /etc/apt/keyrings/syspulse.gpg < /tmp/syspulse.asc
 
-            # 4. Добавляем репозиторий с проверкой подписи (указываем файл .gpg)
             echo "deb [signed-by=/etc/apt/keyrings/syspulse.gpg] http://${{ secrets.NEXUS_HOST }}:8081/repository/syspulse/ ${{ env.APT_DIST }} ${{ env.APT_COMPONENT }}" \
               > /etc/apt/sources.list.d/syspulse.list
 
-            # 5. Обновляем индексы и устанавливаем пакет
             apt-get update
             apt-get install -y syspulse
 
@@ -113,7 +110,7 @@ jobs:
             syspulse
           '
           echo "✓ Verification passed with GPG signature check."
-
+          
       # — 5. Артефакты —
       - name: Save .deb as artifact
         if: always()
